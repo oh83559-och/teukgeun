@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>대체휴무 관리</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#16181d;--sub:#6b7280;--line:#e5e7eb;--accent:#1d4ed8;--accentBg:#e8efff;--warn:#b45309;--warnBg:#fef3c7;--ok:#047857;--okBg:#d1fae5;--danger:#b91c1c}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#1a1d23;--ink:#eceef2;--sub:#9aa1ad;--line:#2b2f37;--accent:#7aa2ff;--accentBg:#1c2a4d;--warn:#fbbf24;--warnBg:#3a2c0b;--ok:#34d399;--okBg:#0f3327;--danger:#f87171}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.wrap{max-width:480px;margin:0 auto;padding:16px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:center;margin:4px 0 14px}
+h1{font-size:20px;margin:0;font-weight:700}
+.icon-btn{border:0;background:transparent;color:var(--sub);font-size:14px;padding:8px 10px;border-radius:8px}
+.sum{background:var(--accent);color:#fff;border-radius:16px;padding:18px 20px;margin-bottom:12px}
+@media (prefers-color-scheme:dark){.sum{background:#2446a8}}
+.sum .l{font-size:14px;opacity:.9}
+.sum .n{font-size:40px;font-weight:700;line-height:1.1;margin:2px 0}
+.sum .s{font-size:13px;opacity:.9}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.btn{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;font-weight:600}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.btn.del{color:var(--danger)}
+h2{font-size:14px;color:var(--sub);font-weight:600;margin:16px 0 8px;display:flex;justify-content:space-between}
+.list{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.item{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.item:last-child{border-bottom:0}
+.item .d{font-size:15px;font-weight:600}
+.item .m{font-size:13px;color:var(--sub)}
+.tag{font-size:12px;padding:3px 9px;border-radius:999px;font-weight:600;white-space:nowrap}
+.tag.w{background:var(--warnBg);color:var(--warn)}
+.tag.o{background:var(--okBg);color:var(--ok)}
+.empty{padding:18px 14px;color:var(--sub);font-size:14px;text-align:center}
+.more{display:block;width:100%;border:0;background:transparent;color:var(--sub);font:inherit;font-size:13px;padding:10px}
+.dim{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.dim.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.sheet h3{margin:0 0 4px;font-size:18px}
+.sheet .desc{margin:0 0 14px;font-size:13px;color:var(--sub)}
+label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
+input,select,textarea{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 12px}
+textarea{height:120px;padding:10px 12px;font-size:13px;font-family:monospace}
+.err{color:var(--danger);font-size:13px;margin-top:8px;min-height:1em}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.col{display:grid;gap:8px;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>대체휴무 관리</h1>
+    <button class="icon-btn" id="bkBtn">백업</button>
+  </header>
+
+  <div class="sum">
+    <div class="l">남은 대체휴무</div>
+    <div class="n" id="remain">0개</div>
+    <div class="s" id="stat">특근 0회 · 사용 0회</div>
+  </div>
+
+  <div class="acts">
+    <button class="btn" id="addWorkBtn">+ 특근 등록</button>
+    <button class="btn pri" id="useBtn">대체휴무 사용</button>
+  </div>
+
+  <h2><span>남은 대체휴무</span><span id="cntU"></span></h2>
+  <div class="list" id="unusedList"></div>
+
+  <h2><span>사용 완료</span><span id="cntD"></span></h2>
+  <div class="list" id="usedList"></div>
+</div>
+
+<!-- 특근 등록/수정 -->
+<div class="dim" id="dlgWork"><div class="sheet">
+  <h3 id="wTitle">특근 등록</h3>
+  <p class="desc">등록하면 대체휴무 1개가 생깁니다.</p>
+  <label for="wDate">특근일자</label>
+  <input type="date" id="wDate">
+  <label for="wMemo">메모 (선택)</label>
+  <input type="text" id="wMemo" placeholder="예: 라인 정비 지원">
+  <div class="err" id="wErr"></div>
+  <div class="row"><button class="btn" data-close>취소</button><button class="btn pri" id="wSave">저장</button></div>
+</div></div>
+
+<!-- 대체휴무 사용/수정 -->
+<div class="dim" id="dlgUse"><div class="sheet">
+  <h3 id="uTitle">대체휴무 사용</h3>
+  <p class="desc">어느 특근의 대체휴무를 쓸지 선택하세요.</p>
+  <label for="uWork">사용할 특근</label>
+  <select id="uWork"></select>
+  <label for="uDate">휴무일</label>
+  <input type="date" id="uDate">
+  <label for="uMemo">메모 (선택)</label>
+  <input type="text" id="uMemo" placeholder="예: 개인 사유">
+  <div class="err" id="uErr"></div>
+  <div class="row"><button class="btn" data-close>취소</button><button class="btn pri" id="uSave">저장</button></div>
+</div></div>
+
+<!-- 항목 메뉴 -->
+<div class="dim" id="dlgMenu"><div class="sheet">
+  <h3 id="mTitle"></h3>
+  <p class="desc" id="mDesc"></p>
+  <div class="col" id="mBtns"></div>
+</div></div>
+
+<!-- 백업 -->
+<div class="dim" id="dlgBk"><div class="sheet">
+  <h3>백업 / 복원</h3>
+  <p class="desc">데이터는 이 휴대폰에만 저장됩니다. 휴대폰을 바꾸거나 브라우저 데이터를 지우기 전에 백업해 두세요.</p>
+  <div class="col">
+    <button class="btn" id="bkCopy">백업 내용 복사</button>
+    <button class="btn" id="bkFile">백업 파일 저장</button>
+  </div>
+  <label for="bkText">복원할 내용 붙여넣기</label>
+  <textarea id="bkText" placeholder="복사해 둔 백업 내용을 여기에 붙여넣기"></textarea>
+  <label for="bkInput">또는 백업 파일 선택</label>
+  <input type="file" id="bkInput" accept=".json,application/json,text/plain" style="padding-top:10px">
+  <div class="err" id="bkErr"></div>
+  <div class="row"><button class="btn" data-close>닫기</button><button class="btn pri" id="bkRestore">복원</button></div>
+</div></div>
+
+<!-- 확인 -->
+<div class="dim" id="dlgConfirm"><div class="sheet">
+  <h3 id="cTitle"></h3>
+  <p class="desc" id="cDesc"></p>
+  <div class="row"><button class="btn" data-close>취소</button><button class="btn pri" id="cOk">확인</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const KEY = 'daechehyumu_v1';
+const $ = id => document.getElementById(id);
+const WD = ['일','월','화','수','목','금','토'];
+
+let mem = null;
+function load(){
+  try{ const s = localStorage.getItem(KEY); if(s) return JSON.parse(s); }catch(e){}
+  return mem || {works:[]};
+}
+function save(){
+  mem = data;
+  try{ localStorage.setItem(KEY, JSON.stringify(data)); }
+  catch(e){ toast('저장 공간에 접근할 수 없습니다. 백업을 꼭 해 두세요.'); }
+}
+let data = load();
+if(!Array.isArray(data.works)) data = {works:[]};
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const today = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const fmt = s => { if(!s) return ''; const [y,m,d]=s.split('-').map(Number); return s+' ('+WD[new Date(y,m-1,d).getDay()]+')'; };
+const short = s => { if(!s) return ''; const [y,m,d]=s.split('-').map(Number); return String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')+' ('+WD[new Date(y,m-1,d).getDay()]+')'; };
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let showAllUsed = false;
+
+function render(){
+  const unused = data.works.filter(w=>!w.useDate).sort((a,b)=>a.date.localeCompare(b.date));
+  const used = data.works.filter(w=>w.useDate).sort((a,b)=>b.useDate.localeCompare(a.useDate));
+  $('remain').textContent = unused.length + '개';
+  $('stat').textContent = '특근 ' + data.works.length + '회 · 사용 ' + used.length + '회';
+  $('cntU').textContent = unused.length ? unused.length+'건' : '';
+  $('cntD').textContent = used.length ? used.length+'건' : '';
+
+  $('unusedList').innerHTML = unused.length ? unused.map(w=>`
+    <div class="item" data-id="${w.id}">
+      <div><div class="d">${fmt(w.date)}</div><div class="m">특근${w.memo?' · '+esc(w.memo):''}</div></div>
+      <span class="tag w">미사용</span>
+    </div>`).join('') : '<div class="empty">남은 대체휴무가 없습니다.</div>';
+
+  const shown = showAllUsed ? used : used.slice(0,10);
+  $('usedList').innerHTML = used.length ? shown.map(w=>`
+    <div class="item" data-id="${w.id}">
+      <div><div class="d">${fmt(w.date)}</div><div class="m">→ ${short(w.useDate)} 사용${w.useMemo?' · '+esc(w.useMemo):''}</div></div>
+      <span class="tag o">사용</span>
+    </div>`).join('') + (used.length>10 ? `<button class="more" id="moreBtn">${showAllUsed?'접기':'전체 보기 ('+used.length+'건)'}</button>` : '')
+    : '<div class="empty">아직 사용한 대체휴무가 없습니다.</div>';
+  const mb = $('moreBtn'); if(mb) mb.onclick = e => { e.stopPropagation(); showAllUsed=!showAllUsed; render(); };
+}
+
+function open(id){ $(id).classList.add('on'); }
+function close(id){ $(id).classList.remove('on'); }
+document.querySelectorAll('.dim').forEach(d=>{
+  d.addEventListener('click', e=>{ if(e.target===d || e.target.hasAttribute('data-close')) d.classList.remove('on'); });
+});
+let tt;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),1800); }
+function confirmBox(title, desc, okText, fn){
+  $('cTitle').textContent=title; $('cDesc').textContent=desc; $('cOk').textContent=okText;
+  $('cOk').onclick=()=>{ close('dlgConfirm'); fn(); };
+  open('dlgConfirm');
+}
+
+/* 특근 등록/수정 */
+let editWorkId = null;
+function openWork(id){
+  editWorkId = id || null;
+  const w = id ? data.works.find(x=>x.id===id) : null;
+  $('wTitle').textContent = w ? '특근 수정' : '특근 등록';
+  $('wDate').value = w ? w.date : today();
+  $('wMemo').value = w ? (w.memo||'') : '';
+  $('wErr').textContent = '';
+  open('dlgWork');
+}
+$('addWorkBtn').onclick = ()=>openWork();
+$('wDate').oninput = ()=>$('wErr').textContent='';
+$('wSave').onclick = ()=>{
+  const date = $('wDate').value, memo = $('wMemo').value.trim();
+  if(!date){ $('wErr').textContent='특근일자를 선택하세요.'; return; }
+  const dup = data.works.find(x=>x.date===date && x.id!==editWorkId);
+  const doSave = ()=>{
+    if(editWorkId){ const w=data.works.find(x=>x.id===editWorkId); w.date=date; w.memo=memo; }
+    else data.works.push({id:uid(), date, memo, useDate:null, useMemo:''});
+    save(); render(); close('dlgWork'); toast(editWorkId?'수정했습니다':'특근 등록 · 대체휴무 +1');
+  };
+  if(dup){ close('dlgWork'); confirmBox('같은 날짜가 이미 있습니다', fmt(date)+' 특근이 이미 등록되어 있습니다. 그래도 추가할까요?', '추가', doSave); }
+  else doSave();
+};
+
+/* 대체휴무 사용/수정 */
+let editUseId = null;
+function openUse(id){
+  editUseId = id || null;
+  const cur = id ? data.works.find(x=>x.id===id) : null;
+  const opts = data.works.filter(w=>!w.useDate || w.id===id).sort((a,b)=>a.date.localeCompare(b.date));
+  if(!opts.length){ toast('남은 대체휴무가 없습니다. 먼저 특근을 등록하세요.'); return; }
+  $('uTitle').textContent = cur ? '대체휴무 수정' : '대체휴무 사용';
+  $('uWork').innerHTML = opts.map(w=>`<option value="${w.id}">${fmt(w.date)}${w.memo?' · '+esc(w.memo):''}</option>`).join('');
+  $('uWork').value = cur ? cur.id : opts[0].id;
+  $('uDate').value = cur ? cur.useDate : today();
+  $('uMemo').value = cur ? (cur.useMemo||'') : '';
+  $('uErr').textContent = '';
+  open('dlgUse');
+}
+$('useBtn').onclick = ()=>openUse();
+$('uDate').oninput = ()=>$('uErr').textContent='';
+$('uSave').onclick = ()=>{
+  const wid = $('uWork').value, date = $('uDate').value, memo = $('uMemo').value.trim();
+  if(!date){ $('uErr').textContent='휴무일을 선택하세요.'; return; }
+  const w = data.works.find(x=>x.id===wid);
+  if(!w){ $('uErr').textContent='사용할 특근을 선택하세요.'; return; }
+  if(date < w.date){ $('uErr').textContent='휴무일이 특근일자보다 앞입니다. 날짜를 확인하세요.'; return; }
+  if(editUseId && editUseId!==wid){ const old=data.works.find(x=>x.id===editUseId); if(old){ old.useDate=null; old.useMemo=''; } }
+  w.useDate = date; w.useMemo = memo;
+  save(); render(); close('dlgUse'); toast(editUseId?'수정했습니다':'대체휴무 사용 · '+short(date));
+};
+
+/* 항목 탭 → 메뉴 */
+function openMenu(id){
+  const w = data.works.find(x=>x.id===id); if(!w) return;
+  $('mTitle').textContent = '특근 ' + fmt(w.date);
+  $('mDesc').textContent = w.useDate ? ('대체휴무 ' + fmt(w.useDate) + ' 사용') : '대체휴무 미사용';
+  const btns = [];
+  if(!w.useDate) btns.push(['이 특근으로 대체휴무 사용','pri',()=>{ close('dlgMenu'); openUse(); $('uWork').value=w.id; }]);
+  btns.push(['특근 수정','',()=>{ close('dlgMenu'); openWork(w.id); }]);
+  if(w.useDate){
+    btns.push(['대체휴무 날짜 수정','',()=>{ close('dlgMenu'); openUse(w.id); }]);
+    btns.push(['대체휴무 사용 취소','',()=>{ close('dlgMenu'); confirmBox('사용을 취소할까요?', fmt(w.useDate)+' 사용 기록이 지워지고 대체휴무가 다시 1개 남습니다.', '사용 취소', ()=>{ w.useDate=null; w.useMemo=''; save(); render(); toast('사용을 취소했습니다'); }); }]);
+  }
+  btns.push(['삭제','del',()=>{ close('dlgMenu'); confirmBox('특근을 삭제할까요?', fmt(w.date)+' 특근'+(w.useDate?'과 대체휴무 사용 기록이':'이')+' 삭제됩니다. 되돌릴 수 없습니다.', '삭제', ()=>{ data.works=data.works.filter(x=>x.id!==w.id); save(); render(); toast('삭제했습니다'); }); }]);
+  btns.push(['닫기','',()=>close('dlgMenu')]);
+  const box = $('mBtns'); box.innerHTML='';
+  btns.forEach(([t,c,fn])=>{ const b=document.createElement('button'); b.className='btn '+c; b.textContent=t; b.onclick=fn; box.appendChild(b); });
+  open('dlgMenu');
+}
+['unusedList','usedList'].forEach(l=>$(l).addEventListener('click',e=>{ const it=e.target.closest('.item'); if(it) openMenu(it.dataset.id); }));
+
+/* 백업 */
+$('bkBtn').onclick = ()=>{ $('bkText').value=''; $('bkInput').value=''; $('bkErr').textContent=''; open('dlgBk'); };
+const backupText = ()=>JSON.stringify({app:'daechehyumu', savedAt:new Date().toISOString(), works:data.works});
+$('bkCopy').onclick = async ()=>{
+  const t = backupText();
+  try{ await navigator.clipboard.writeText(t); toast('복사했습니다. 메모앱이나 카톡 나에게 보내기에 붙여넣어 두세요.'); }
+  catch(e){ $('bkText').value=t; $('bkText').select(); $('bkErr').textContent='자동 복사가 안 됩니다. 아래 내용을 길게 눌러 직접 복사하세요.'; }
+};
+$('bkFile').onclick = ()=>{
+  try{
+    const blob = new Blob([backupText()],{type:'application/json'});
+    const a = document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download = '대체휴무_백업_'+today()+'.json'; document.body.appendChild(a); a.click(); a.remove();
+    toast('백업 파일을 저장했습니다');
+  }catch(e){ $('bkErr').textContent='파일 저장이 안 됩니다. "백업 내용 복사"를 사용하세요.'; }
+};
+$('bkInput').onchange = e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader(); r.onload = ()=>{ $('bkText').value = r.result; $('bkErr').textContent=''; }; r.readAsText(f);
+};
+$('bkText').oninput = ()=>$('bkErr').textContent='';
+$('bkRestore').onclick = ()=>{
+  let obj;
+  try{ obj = JSON.parse($('bkText').value.trim()); }catch(e){ $('bkErr').textContent='백업 내용을 읽을 수 없습니다. 붙여넣은 내용을 확인하세요.'; return; }
+  if(!obj || !Array.isArray(obj.works) || obj.works.some(w=>!w || !w.date)){ $('bkErr').textContent='대체휴무 백업 형식이 아닙니다.'; return; }
+  close('dlgBk');
+  confirmBox('복원할까요?', '현재 기록이 백업 내용('+obj.works.length+'건)으로 바뀝니다.', '복원', ()=>{
+    data = {works: obj.works.map(w=>({id:w.id||uid(), date:w.date, memo:w.memo||'', useDate:w.useDate||null, useMemo:w.useMemo||''}))};
+    save(); render(); toast('복원했습니다');
+  });
+};
+
+render();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+}
+</script>
+</body>
+</html>
